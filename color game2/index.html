@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Guessing Game</title>
+    <!-- Tailwind CSS for a modern, responsive design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js for generating simple sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom CSS for the squares to ensure a responsive aspect ratio */
+        .square {
+            padding-bottom: 30%;
+            transition: all 0.5s ease-in-out; /* Updated transition for a smoother effect */
+            cursor: pointer;
+        }
+        /* A little animation for the winning squares */
+        .square.win {
+            animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col">
+
+    <!-- Header section -->
+    <header class="bg-blue-900 py-10 text-center shadow-lg">
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white">
+            Guess the RGB Color
+        </h1>
+        <p class="text-xl sm:text-2xl mt-4 font-light text-white tracking-widest" id="guess-color">
+            RGB(0, 0, 0)
+        </p>
+    </header>
+
+    <!-- Game control stripe with buttons and message -->
+    <div class="bg-gray-950 py-4 shadow-inner flex flex-col sm:flex-row justify-center items-center gap-4">
+        <div class="flex gap-2">
+            <button id="new-colors-btn" class="bg-white text-gray-900 font-bold px-5 py-2 rounded-full text-sm sm:text-base hover:bg-gray-200 transition-colors duration-200">
+                New Colors
+            </button>
+            <button id="easy-btn" class="bg-white text-gray-900 font-bold px-5 py-2 rounded-full text-sm sm:text-base hover:bg-gray-200 transition-colors duration-200">
+                Easy (3 squares)
+            </button>
+            <button id="hard-btn" class="bg-blue-400 text-white font-bold px-5 py-2 rounded-full text-sm sm:text-base hover:bg-blue-500 transition-colors duration-200">
+                Hard (6 squares)
+            </button>
+        </div>
+        <p id="message" class="text-white text-lg font-medium text-center sm:text-left mt-2 sm:mt-0"></p>
+        <p id="clicks-left-display" class="text-sm font-medium text-gray-400">Clicks left: 10</p>
+    </div>
+
+    <!-- Main game area -->
+    <main class="flex-grow flex items-center justify-center p-6">
+        <!-- Grid container for the squares, centered on the screen -->
+        <div id="square-wrapper" class="grid grid-cols-3 gap-6 max-w-4xl w-full">
+            <!-- Squares will be dynamically generated here by JavaScript -->
+        </div>
+    </main>
+
+    <!-- JavaScript logic for the game -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Game State Variables ---
+            let numSquares = 6;
+            let colors = [];
+            let pickedColor;
+            const maxClicks = 4;
+            let clicksLeft = maxClicks;
+            
+            // --- DOM Element References ---
+            const squaresWrapper = document.getElementById('square-wrapper');
+            const colorDisplay = document.getElementById('guess-color');
+            const messageDisplay = document.getElementById('message');
+            const newColorsBtn = document.getElementById('new-colors-btn');
+            const easyBtn = document.getElementById('easy-btn');
+            const hardBtn = document.getElementById('hard-btn');
+            const clicksLeftDisplay = document.getElementById('clicks-left-display');
+
+            // --- Sound Effects with Tone.js ---
+            const synth = new Tone.Synth().toDestination();
+            const playCorrectSound = () => {
+                synth.triggerAttackRelease("C4", "8n");
+                synth.triggerAttackRelease("E4", "8n", "+0.1");
+                synth.triggerAttackRelease("G4", "8n", "+0.2");
+                synth.triggerAttackRelease("C5", "8n", "+0.3");
+            };
+            const playWrongSound = () => {
+                synth.triggerAttackRelease("C3", "8n");
+            };
+            const playGameOverSound = () => {
+                // Using a square wave synth for a louder, more distinct sound
+                const gameoverSynth = new Tone.Synth({
+                    oscillator: { type: "square" }, 
+                    envelope: {
+                        attack: 0.05,
+                        decay: 0.2,
+                        sustain: 0,
+                        release: 0.1,
+                    }
+                }).toDestination();
+                // Play a short, descending arpeggio to signify game over
+                gameoverSynth.triggerAttackRelease("C3", "8n");
+                gameoverSynth.triggerAttackRelease("A2", "8n", "+0.15");
+                gameoverSynth.triggerAttackRelease("F2", "8n", "+0.3");
+            };
+
+            // --- Game Initialization and Reset Logic ---
+            function init() {
+                setupButtons();
+                reset();
+            }
+
+            function setupButtons() {
+                newColorsBtn.addEventListener('click', reset);
+                easyBtn.addEventListener('click', () => {
+                    hardBtn.classList.remove('bg-blue-400', 'text-white');
+                    easyBtn.classList.add('bg-blue-400', 'text-white');
+                    easyBtn.classList.remove('bg-white', 'text-gray-900');
+                    hardBtn.classList.add('bg-white', 'text-gray-900');
+                    numSquares = 6;
+                    reset();
+                });
+                hardBtn.addEventListener('click', () => {
+                    easyBtn.classList.remove('bg-blue-400', 'text-white');
+                    hardBtn.classList.add('bg-blue-400', 'text-white');
+                    hardBtn.classList.remove('bg-white', 'text-gray-900');
+                    easyBtn.classList.add('bg-white', 'text-gray-900');
+                    numSquares = 12;
+                    reset();
+                });
+            }
+
+            function reset() {
+                messageDisplay.textContent = '';
+                newColorsBtn.textContent = 'New Colors';
+                clicksLeft = maxClicks;
+                clicksLeftDisplay.textContent = `Clicks left: ${clicksLeft}`;
+                colors = generateRandomColors(numSquares);
+                pickedColor = pickRandomColor(colors);
+                colorDisplay.textContent = pickedColor;
+                renderSquares();
+            }
+
+            function renderSquares() {
+                squaresWrapper.innerHTML = '';
+                // Dynamically add a `grid-cols-3` class for both Easy and Hard modes,
+                // and simply hide the extra squares for Easy mode.
+                squaresWrapper.classList.add('grid-cols-3');
+                
+                for (let i = 0; i < numSquares; i++) {
+                    const square = document.createElement('div');
+                    square.classList.add('square', 'rounded-2xl', 'shadow-lg');
+                    square.style.backgroundColor = colors[i];
+                    square.addEventListener('click', handleSquareClick);
+                    squaresWrapper.appendChild(square);
+                }
+
+                // If on easy mode, hide the last 3 squares
+                if (numSquares === 3) {
+                    squaresWrapper.querySelectorAll('.square:nth-child(n+4)').forEach(s => s.style.display = 'none');
+                } else {
+                    squaresWrapper.querySelectorAll('.square').forEach(s => s.style.display = 'block');
+                }
+            }
+
+            function handleSquareClick(e) {
+                // If game is already over, do nothing
+                if (clicksLeft === 0 && e.target.style.backgroundColor !== pickedColor) {
+                    return;
+                }
+
+                const clickedColor = e.target.style.backgroundColor;
+                if (clickedColor === pickedColor) {
+                    messageDisplay.textContent = 'Correct!';
+                    playCorrectSound();
+                    changeColors(pickedColor);
+                    newColorsBtn.textContent = 'Play Again?';
+                } else {
+                    clicksLeft--;
+                    clicksLeftDisplay.textContent = `Clicks left: ${clicksLeft}`;
+                    e.target.style.opacity = 0;
+                    messageDisplay.textContent = 'Try Again';
+                    playWrongSound();
+
+                    if (clicksLeft === 0) {
+                        messageDisplay.textContent = 'Game Over!';
+                        playGameOverSound(); // Play game over sound
+                        changeColors('#2d3748'); // Fades all squares to a dark gray
+                        newColorsBtn.textContent = 'Play Again?';
+                        // Optionally, reveal the correct color when the game is over
+                        // squaresWrapper.querySelector(`[style*="${pickedColor}"]`).style.backgroundColor = pickedColor;
+                    }
+                }
+            }
+
+            // --- Helper Functions ---
+            function changeColors(color) {
+                const squares = squaresWrapper.querySelectorAll('.square');
+                for (let square of squares) {
+                    square.style.backgroundColor = color;
+                    square.style.opacity = 1;
+                    if (color === pickedColor) {
+                         square.classList.add('win'); // Add win animation class
+                    }
+                    square.removeEventListener('click', handleSquareClick); // Prevent further clicks
+                }
+            }
+            
+            function generateRandomColors(num) {
+                const arr = [];
+                for (let i = 0; i < num; i++) {
+                    arr.push(generateRandomRGB());
+                }
+                return arr;
+            }
+
+            function generateRandomRGB() {
+                const r = Math.floor(Math.random() * 256);
+                const g = Math.floor(Math.random() * 256);
+                const b = Math.floor(Math.random() * 256);
+                return `rgb(${r}, ${g}, ${b})`;
+            }
+
+            function pickRandomColor(colors) {
+                const randomIndex = Math.floor(Math.random() * colors.length);
+                return colors[randomIndex];
+            }
+
+            // --- Start the game ---
+            init();
+        });
+    </script>
+</body>
+</html>
