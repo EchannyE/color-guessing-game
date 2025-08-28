@@ -39,6 +39,17 @@
         <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white">
             Guess the RGB Color
         </h1>
+        <!-- hint on how to play the game -->
+         <p class="text-sm sm:text-base mt-2 text-gray-300 ">
+           Hint: Click on the square that matches the RGB value below. You have 4 attempts!
+        </p>
+        <!-- Display the RGB value to guess -->
+         <p class="text-sm sm:text-base mt-1 text-gray-400">
+            (e.g., RGB(255, 0, 0) for red)
+            
+            </p>
+            
+
         <p class="text-xl sm:text-2xl mt-4 font-light text-white tracking-widest" id="guess-color">
             RGB(0, 0, 0)
         </p>
@@ -51,10 +62,10 @@
                 New Colors
             </button>
             <button id="easy-btn" class="bg-white text-gray-900 font-bold px-5 py-2 rounded-full text-sm sm:text-base hover:bg-gray-200 transition-colors duration-200">
-                Easy (3 squares)
+                Easy (6 squares)
             </button>
             <button id="hard-btn" class="bg-blue-400 text-white font-bold px-5 py-2 rounded-full text-sm sm:text-base hover:bg-blue-500 transition-colors duration-200">
-                Hard (6 squares)
+                Hard (12 squares)
             </button>
         </div>
         <p id="message" class="text-white text-lg font-medium text-center sm:text-left mt-2 sm:mt-0"></p>
@@ -199,8 +210,6 @@
                         playGameOverSound(); // Play game over sound
                         changeColors('#2d3748'); // Fades all squares to a dark gray
                         newColorsBtn.textContent = 'Play Again?';
-                        // Optionally, reveal the correct color when the game is over
-                        // squaresWrapper.querySelector(`[style*="${pickedColor}"]`).style.backgroundColor = pickedColor;
                     }
                 }
             }
